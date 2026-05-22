@@ -48,3 +48,43 @@ Output strictly in this JSON format:
 Text Chunk:
 {text}
 """
+
+# src/llm/prompts.py
+
+ENTITY_RESOLUTION_PROMPT = """
+You are an expert data ontologist. Look at the following list of extracted entity names from a system specification.
+Many of these entities are duplicates, synonyms, or aliases of each other (e.g., 'ALU', 'Arithmetic Logic Unit', 'The ALU').
+
+Group the aliases together and select a single, canonical name for each group. 
+
+Output strictly in this JSON format:
+{{
+    "resolution_map": {{
+        "Original_Name_1": "Canonical_Name",
+        "Original_Name_2": "Canonical_Name",
+        "Completely_Different_Entity": "Completely_Different_Entity"
+    }}
+}}
+
+Entity List:
+{entity_list}
+"""
+
+BATCH_CONDENSATION_PROMPT = """
+You are an expert technical writer. Below is a JSON object containing multiple entities and their raw, duplicated descriptions extracted from a technical document.
+
+For each entity, synthesize the raw descriptions into a single, cohesive, highly technical summary. 
+- Retain ALL unique facts, constraints, and operational details.
+- Completely remove repeated sentences and redundant context.
+
+Output strictly in this JSON format:
+{{
+    "condensed_descriptions": {{
+        "Entity_Name_1": "Clean, synthesized markdown summary...",
+        "Entity_Name_2": "Clean, synthesized markdown summary..."
+    }}
+}}
+
+Raw Entity Data:
+{batch_data}
+"""

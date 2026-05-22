@@ -1,10 +1,15 @@
 import json
+import re
+import litellm
 from litellm import completion
+
+litellm.drop_params = True
 
 def generate_json(model: str, prompt: str, **kwargs) -> dict:
     """
     Generic LLM call forcing a JSON response via LiteLLM.
-    Used during ingestion for structured entity extraction.
+    Includes fallback logic to clean markdown formatting if the model 
+    doesn't support native JSON formatting.
     """
     print(f"Routing request to {model} via LiteLLM...")
     
@@ -14,29 +19,29 @@ def generate_json(model: str, prompt: str, **kwargs) -> dict:
         response_format={"type": "json_object"},
         **kwargs
     )
-    # print(response)
-    raw_json = response.choices[0].message.content
-    # print(f"Raw JSON response: {raw_json}")
-    if not raw_json.strip():
-        raise ValueError("Received empty response from LLM.")
-    # if not raw_json.strip().startswith("{"):
-    #     raise ValueError("Expected a JSON object but got: " + raw_json)
-    if raw_json.count("{") != raw_json.count("}"):
-        raise ValueError("Mismatched braces in JSON response: " + raw_json)
-    if raw_json.count("[") != raw_json.count("]"):
-        raise ValueError("Mismatched brackets in JSON response: " + raw_json)
-    if raw_json.strip().startswith("```json"):
-        if raw_json.strip().endswith("```"):
-            raw_json = raw_json.strip()[7:-3].strip()
-        else:
-            raise ValueError("Expected closing ``` in JSON response: " + raw_json)
+    
+    raw_response = response.choices[0].message.content
+    
+    # Clean the response in case the LLM returned markdown blocks (e.g., ```json ... ```)
+    cleaned_response = raw_response.strip()
+    if cleaned_response.startswith("```json"):
+        cleaned_response = cleaned_response[7:]
+    if cleaned_response.startswith("```"):
+        cleaned_response = cleaned_response[3:]
+    if cleaned_response.endswith("```"):
+        cleaned_response = cleaned_response[:-3]
         
-    return json.loads(raw_json)
+    cleaned_response = cleaned_response.strip()
+    
+    try:
+        return json.loads(cleaned_response)
+    except json.JSONDecodeError as e:
+        print(f"Failed to parse JSON from {model}. Raw output:\n{raw_response}")
+        raise e
 
 def generate_text(model: str, prompt: str, **kwargs) -> str:
     """
     Standard text generation.
-    You will use this later in the inference/query phase.
     """
     response = completion(
         model=model,

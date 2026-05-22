@@ -16,14 +16,12 @@ def run_ingestion(pdf_filename: str, domain_override: str = None):
     chunks = extract_chunks_from_pdf(pdf_path)
     all_extracted_graphs = []
     
-    # Pass the override to the profiler (requires a tiny update to profiler.py to accept it)
     model_info = f"{LLM_PROVIDER}/{INGESTION_MODEL}"
     custom_prompt = generate_custom_prompt(chunks, model_info, domain_override)
     
     for i, chunk in enumerate(chunks):
         print(f"Processing chunk {i+1} of {len(chunks)}...")
-        prompt = custom_prompt.format(text=chunk)
-        
+        prompt = custom_prompt.replace("{text}", chunk)        
         try:
             graph_json = generate_json(
                 model=model_info,
@@ -35,7 +33,7 @@ def run_ingestion(pdf_filename: str, domain_override: str = None):
             print(f"Skipping chunk {i+1} due to LLM error: {e}")
             
     print("Merging chunked graphs...")
-    unified_graph = merge_knowledge_graphs(all_extracted_graphs)
+    unified_graph = merge_knowledge_graphs(all_extracted_graphs, model_info)
     
     build_obsidian_vault(unified_graph, VAULT_DIR)
 

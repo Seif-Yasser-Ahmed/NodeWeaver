@@ -5,7 +5,9 @@ from ingestion.text_extractor import extract_chunks_from_pdf
 from ingestion.vault_builder import build_obsidian_vault, merge_knowledge_graphs
 from inference.query_engine import ask_knowledge_graph
 from llm.client import generate_json
-from llm.prompts import INGESTION_EXTRACTION_PROMPT
+# from llm.prompts import INGESTION_EXTRACTION_PROMPT
+from llm.prompts import DOCUMENT_PROFILER_PROMPT, UNIVERSAL_EXTRACTION_PROMPT
+from ingestion.profiler import generate_custom_prompt
 
 def run_ingestion(pdf_filename: str):
     pdf_path = os.path.join(RAW_DATA_DIR, pdf_filename)
@@ -17,11 +19,11 @@ def run_ingestion(pdf_filename: str):
     chunks = extract_chunks_from_pdf(pdf_path)
     
     all_extracted_graphs = []
-    
+    custom_prompt = generate_custom_prompt(chunks, f"{LLM_PROVIDER}/{INGESTION_MODEL}")
     # 2. Map: Extract entities from each chunk
     for i, chunk in enumerate(chunks):
         print(f"Processing chunk {i+1} of {len(chunks)}...")
-        prompt = INGESTION_EXTRACTION_PROMPT.format(text=chunk)
+        prompt = custom_prompt.format(text=chunk)
         
         try:
             model_info = f"{LLM_PROVIDER}/{INGESTION_MODEL}"

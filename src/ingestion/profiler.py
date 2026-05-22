@@ -9,7 +9,21 @@ def generate_custom_prompt(chunks: list[str], model: str, domain_override: str =
     then generates a customized extraction prompt.
     If domain_override is provided, it forces the AI to build an ontology for that specific domain.
     """
-    sample_text = chunks[0] if chunks else ""
+
+    if not chunks:
+        print("Warning: No text chunks provided for profiling. Defaulting to generic ontology.")
+        sample_text = ""
+    elif len(chunks) > 1:
+        # if len(chunks) > 1:
+        print("Multiple chunks detected. Using the first 3 chunks for profiling...")
+        sample_text = chunks[:3]
+    elif len(chunks) == 1:
+        print("Only one chunk detected. Using it for profiling...")
+        sample_text = chunks[0]
+    else:
+        print("No chunks detected. Defaulting to empty text for profiling...")
+        sample_text = ""
+    # sample_text = chunks[0] if chunks else ""
     
     # 1. Determine the instruction based on user input
     if domain_override:

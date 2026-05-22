@@ -1,6 +1,6 @@
 import os
 import re
-from config import VAULT_DIR, LLM_MODEL
+from config import VAULT_DIR, INFERENCE_MODEL, LLM_PROVIDER
 from llm.client import generate_text
 
 def find_entry_nodes(query: str, vault_path: str) -> list[str]:
@@ -93,5 +93,6 @@ def ask_knowledge_graph(query: str) -> str:
     
     # Step 5: Execute generation via LiteLLM gateway
     print(f"Generating answer using {len(full_context_dict)} cross-linked documentation notes...")
-    response = generate_text(model=LLM_MODEL, prompt=system_prompt, temperature=0.2)
+    model_info = f"{LLM_PROVIDER}/{INFERENCE_MODEL}"
+    response = generate_text(model=model_info, prompt=system_prompt, temperature=0.2)
     return response

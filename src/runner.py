@@ -1,6 +1,6 @@
 import os
 import sys
-from config import RAW_DATA_DIR, VAULT_DIR, LLM_MODEL, LLM_PROVIDER
+from config import RAW_DATA_DIR, VAULT_DIR,  LLM_PROVIDER, INFERENCE_MODEL, INGESTION_MODEL
 from ingestion.text_extractor import extract_chunks_from_pdf
 from ingestion.vault_builder import build_obsidian_vault, merge_knowledge_graphs
 from inference.query_engine import ask_knowledge_graph
@@ -24,7 +24,7 @@ def run_ingestion(pdf_filename: str):
         prompt = INGESTION_EXTRACTION_PROMPT.format(text=chunk)
         
         try:
-            model_info = f"{LLM_PROVIDER}/{LLM_MODEL}"
+            model_info = f"{LLM_PROVIDER}/{INGESTION_MODEL}"
             graph_json = generate_json(
                 model=model_info,
                 prompt=prompt,

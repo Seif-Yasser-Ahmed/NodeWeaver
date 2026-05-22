@@ -1,25 +1,29 @@
+# src/ingestion/profiler.py
+
 from llm.client import generate_json
 from llm.prompts import DOCUMENT_PROFILER_PROMPT, UNIVERSAL_EXTRACTION_PROMPT
 
-def generate_custom_prompt(chunks: list[str], model: str) -> str:
+def generate_custom_prompt(chunks: list[str], model: str, domain_override: str = None) -> str:
     """
     Reads the first chunk of the document to auto-detect the domain and ontology,
     then generates a customized extraction prompt.
+    If domain_override is provided, it forces the AI to build an ontology for that specific domain.
     """
-    print("Auto-profiling document to determine dynamic prompt...")
+    sample_text = chunks[0] if chunks else ""
     
-    # Grab the first chunk (or first 2 chunks) as a sample
-    if chunks:
-        if len(chunks) > 1:
-            sample_text = "\n\n".join(chunks[:2]) # Use first 2 chunks for better context
-        else:
-            sample_text = chunks[0]
+    # 1. Determine the instruction based on user input
+    if domain_override:
+        print(f"Domain Override active: Forcing ontology generation for '{domain_override}'...")
+        instruction = f"The user has specified that this document belongs to the domain: '{domain_override}'. Do not guess the domain. Use this exact domain and define the ontology for it."
     else:
-        sample_text = ""
-    # sample_text = chunks[0] if chunks else ""
+        print("Auto-profiling document to determine domain and dynamic prompt...")
+        instruction = "Analyze the following sample from a document and determine its domain."
     
-    # 1. Ask the LLM to profile the document
-    profiler_prompt = DOCUMENT_PROFILER_PROMPT.format(text_sample=sample_text)
+    # 2. Ask the LLM to profile the document and generate the ontology
+    profiler_prompt = DOCUMENT_PROFILER_PROMPT.format(
+        domain_instruction=instruction,
+        text_sample=sample_text
+    )
     
     ontology = generate_json(
         model=model,
@@ -27,18 +31,20 @@ def generate_custom_prompt(chunks: list[str], model: str) -> str:
         temperature=0.1
     )
     
-    print(f"Detected Domain: {ontology.get('domain', 'Unknown')}")
+    detected_domain = ontology.get('domain', domain_override or 'Unknown')
+    
+    print(f"Domain: {detected_domain}")
     print(f"Entity Types: {ontology.get('entity_types', [])}")
     
-    # 2. Inject the detected ontology into the universal template
+    # 3. Inject the detected/forced ontology into the universal template
     entity_list = "\n".join([f"- {et}" for et in ontology.get("entity_types", [])])
     rel_list = "\n".join([f"- {rt}" for rt in ontology.get("relationship_types", [])])
     
     customized_prompt = UNIVERSAL_EXTRACTION_PROMPT.format(
-        domain=ontology.get("domain", "General Knowledge"),
+        domain=detected_domain,
         entity_types=entity_list,
         relationship_types=rel_list,
-        text="{text}" # Leave this placeholder for the chunk loop later!
+        text="{text}" # Leave this placeholder for the chunk loop in runner.py!
     )
     
     return customized_prompt
